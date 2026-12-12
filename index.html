@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>사슴 가디건 도안 체크</title>
+<meta name="claude:search" content="사슴 무늬 숄칼라 가디건 기본 버전(흰색과 검정)의 뜨개 차트를 보면서 지금 뜨는 단을 표시하는 도안 체크 페이지. 사이즈와 부위를 고르면 격자 차트가 나오고, 현재 단이 파란 띠로 표시되며 그 단에서 뜰 색과 코수가 순서대로 나온다. 단 카운터, 로우 트래커, 니팅 차트 뷰어.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* 배치: 위에 고르는 줄, 그 아래 '지금 뜨는 단' 카드(붙박이), 그 아래 가로로 스크롤되는 차트 한 장 */
+:root{--bg:#EEF1F4;--panel:#FFFFFF;--ink:#16202B;--muted:#5C6B7A;--line:#CDD5DD;--accent:#1F5FD1;--accent-ink:#FFFFFF;--done:#8A97A5;--sheet:#FBFAF6;
+  --body:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#12171D;--panel:#1B222B;--ink:#E7ECF1;--muted:#9AA8B6;--line:#34404D;--accent:#6FA0FF;--accent-ink:#0B1420;--done:#6B7886;--sheet:#F3F1EA}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#12171D;--panel:#1B222B;--ink:#E7ECF1;--muted:#9AA8B6;--line:#34404D;--accent:#6FA0FF;--accent-ink:#0B1420;--done:#6B7886;--sheet:#F3F1EA}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5;padding:16px;display:flex;flex-direction:column;gap:12px}
+button,select,input{font:inherit;color:inherit}
+button:focus-visible,input:focus-visible,canvas:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.top h1{font-size:18px;font-weight:600;margin:0 auto 0 0;text-wrap:balance}
+.grp{display:flex;align-items:center;gap:8px}
+.grp>span{color:var(--muted);font-size:13px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel)}
+.seg button{border:0;background:none;padding:6px 12px;cursor:pointer;min-width:44px}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--panel);font-weight:600}
+#zoom{width:110px;accent-color:var(--accent)}
+</style>
+<header class="top">
+  <h1>사슴 가디건 도안 체크 <span style="font-weight:400;color:var(--muted);font-size:14px">기본 버전 · 흰색 + 검정</span></h1>
+  <div class="grp"><span>사이즈</span><div class="seg" id="segSize"></div></div>
+  <div class="grp"><span>부위</span><div class="seg" id="segPart"></div></div>
+  <div class="grp"><label for="zoom"><span style="color:var(--muted);font-size:13px">확대</span></label><input type="range" id="zoom" min="9" max="24" step="1" value="16"></div>
+</header>
+
+<style>
+.now{position:sticky;top:8px;z-index:5;background:var(--panel);border:1px solid var(--line);border-left:6px solid var(--accent);border-radius:10px;padding:12px 14px;display:grid;grid-template-columns:1fr auto;gap:8px 16px;box-shadow:0 2px 10px rgb(0 0 0/.08)}
+.now .head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px}
+.now .rowname{font-size:22px;font-weight:600}
+.pill{display:inline-block;border-radius:999px;padding:1px 10px;font-size:13px;border:1px solid var(--line);white-space:nowrap}
+.pill.dir{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+.pill.note{border-color:#C9772E;color:#C9772E}
+.runs{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 6px;max-height:92px;overflow:auto;align-items:center}
+.run{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:6px;padding:0 6px 0 4px;font-size:13px;white-space:nowrap}
+.run i{width:12px;height:12px;border-radius:3px;border:1px solid #7b8794;display:inline-block}
+.runs .lead{color:var(--muted);font-size:13px;margin-right:2px}
+.btns{display:flex;gap:8px;align-items:center}
+.btns button{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:8px 14px;cursor:pointer}
+.btns .go{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600;padding:8px 18px}
+.prog{grid-column:1/-1;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
+.bar{flex:1;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.bar b{display:block;height:100%;background:var(--accent);width:0}
+@media (max-width:560px){.now{grid-template-columns:1fr}.btns{justify-content:space-between}.btns .go{flex:1}}
+</style>
+<section class="now" aria-live="polite">
+  <div class="head">
+    <span class="rowname" id="rowName">차트를 불러오는 중</span>
+    <span class="pill dir" id="rowDir"></span>
+    <span class="pill" id="rowYarn"></span>
+    <span class="pill note" id="rowNote" hidden></span>
+  </div>
+  <div class="btns">
+    <button type="button" id="prev">마지막 체크 취소</button>
+    <button type="button" class="go" id="next">이 단 완료 ▲</button>
+  </div>
+  <div class="runs" id="runs"></div>
+  <div class="prog"><span class="num" id="progTxt"></span><div class="bar"><b id="progBar"></b></div><span id="saveTxt"></span></div>
+</section>
+
+<style>
+.sheetwrap{background:var(--sheet);border:1px solid var(--line);border-radius:10px;overflow:auto;max-height:72vh;-webkit-overflow-scrolling:touch;display:flex;align-items:flex-start}
+canvas{display:block;cursor:pointer;flex:none}
+#gut{position:sticky;left:0;z-index:2;border-right:1px solid #CDD5DD}
+.foot{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--muted);font-size:13px;align-items:center}
+.foot .k{display:inline-flex;align-items:center;gap:6px}
+.foot .k i{width:14px;height:11px;border:1px solid #7b8794;display:inline-block}
+.help{color:var(--muted);font-size:13px;max-width:70ch;margin:0}
+</style>
+<div class="sheetwrap" id="wrap"><canvas id="gut" tabindex="0" role="group" aria-label="단마다 완료 체크. 칸을 누르면 그 단의 완료 표시를 켜거나 끕니다."></canvas><canvas id="cv" tabindex="0" aria-label="뜨개 차트. 줄을 누르면 그 단의 완료 표시를 켜거나 끕니다."></canvas></div>
+<div class="foot" id="legend"></div>
+<p class="help">왼쪽 체크박스나 차트의 줄을 누르면 그 단의 완료 표시가 켜지고, 다시 누르면 꺼집니다. 파란 띠는 아직 체크하지 않은 단 가운데 가장 먼저 뜰 단입니다. 키보드는 ↑ 이 단 완료, ↓ 마지막 체크 취소입니다. 코 번호와 단 번호는 오른쪽 아래 모서리에서 각각 1부터 셉니다. 홀수 단은 번호가 오른쪽에 있고 오른쪽에서 읽으며, 짝수 단은 번호가 왼쪽에 있고 왼쪽에서 읽습니다. 소매는 위에서 아래로 뜨는 원형뜨기라 1단이 맨 위이고 모든 단을 오른쪽에서 읽습니다.</p>
+
+<script>
+(function(){
+"use strict";
+var SIZES=["M","L","XL","XXL"], PARTS=[["body","몸판"],["sleeve","소매"]];
+var COL={W:"#F6F5F1",K:"#1B1B1E",B:"#E4E3DF",Q:"#1B1B1E",R:"#1B1B1E",r:"#3A3A40",H:"#7D3CB5",O:"#D9773F","2":"#FFD678","_":"#FFFFFF"};
+var NAME={W:"흰",K:"검",B:"앞단 흰",Q:"앞단 검",H:"쉼코",O:"단춧구멍"};
+var data=null, rows=[], seq=[], meta=null;
+var LS="deer-check-v1";
+var state={p:{},t:0}, sel={size:"M",part:"body",zoom:16};
+try{var s=JSON.parse(localStorage.getItem(LS)||"null"); if(s&&s.p){state={p:s.p,t:s.t||0}; if(s.sel) sel=Object.assign(sel,s.sel);}}catch(e){}
+var $=function(id){return document.getElementById(id)};
+var cv=$("cv"), ctx=cv.getContext("2d"), wrap=$("wrap"), gut=$("gut"), gx=gut.getContext("2d"), GW=36;
+var geo={};
+
+function key(){return sel.size+"|"+sel.part}
+function marks(){                                        /* 단마다 '1' = 완료. 뜨는 순서대로 한 글자씩. 예전 저장(숫자)은 앞에서부터 그 수만큼 완료로 바꾼다 */
+  var v=state.p[key()], n=seq.length;
+  if(typeof v==="number") v=new Array(Math.max(0,Math.min(v,n))+1).join("1");
+  v=String(v||"").slice(0,n); while(v.length<n) v+="0"; return v;
+}
+function cur(){var i=marks().indexOf("0"); return i<0?seq.length:i}
+function count(){return marks().split("1").length-1}
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({p:state.p,t:state.t,sel:sel}))}catch(e){}}
+
+/* ---------- 차트 한 장을 줄 목록으로 ---------- */
+function build(){
+  var S=data.sizes[sel.size]; rows=[]; seq=[];
+  if(sel.part==="body"){
+    var b=S.body, i;
+    meta={cols:b.grid_width,pad:b.pad_columns_each_side,st:b.stitches,body:b,part:"body"};
+    for(i=b.rows;i>=1;i--) rows.push({s:b.rows_bottom_to_top[i-1],n:i,rib:false});
+    for(i=b.rib_rows;i>=1;i--) rows.push({s:b.rib_rows_bottom_to_top[i-1],n:i,rib:true});
+    for(i=rows.length-1;i>=0;i--) seq.push(i);            /* 뜨는 순서: 맨 아래부터 위로 */
+  }else{
+    var sl=S.sleeve, j;
+    meta={cols:sl.stitches_at_top,pad:0,st:sl.stitches_at_top,sleeve:sl,part:"sleeve"};
+    for(j=1;j<=sl.rows;j++) rows.push({s:sl.rows_top_to_bottom[j-1],n:j,rib:false});
+    for(j=1;j<=sl.cuff_rib_rows;j++) rows.push({s:sl.cuff_rib_rows_top_to_bottom[j-1],n:j,rib:true});
+    for(j=0;j<rows.length;j++) seq.push(j);               /* 뜨는 순서: 맨 위부터 아래로 */
+  }
+}
+function rtl(r){return meta.part==="sleeve"||r.n%2===1}   /* 오른쪽에서 왼쪽으로 읽는 단 */
+
+/* ---------- 그리기 ---------- */
+function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim()}
+function draw(){
+  var cw=sel.zoom, ch=Math.round(cw*0.75), ML=58, MR=58, MT=10, MB=30;
+  var W=ML+meta.cols*cw+MR, H=MT+rows.length*ch+MB, dpr=Math.min(window.devicePixelRatio||1,2);
+  geo={cw:cw,ch:ch,ML:ML,MT:MT};
+  cv.width=W*dpr; cv.height=H*dpr; cv.style.width=W+"px"; cv.style.height=H+"px";
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.fillStyle="#FBFAF6"; ctx.fillRect(0,0,W,H);
+  var done={}, c=cur(), i, mk=marks();
+  for(i=0;i<seq.length;i++) if(mk[i]==="1") done[seq[i]]=1;
+  /* 왼쪽 체크박스 줄 */
+  gut.width=GW*dpr; gut.height=H*dpr; gut.style.width=GW+"px"; gut.style.height=H+"px";
+  gx.setTransform(dpr,0,0,dpr,0,0); gx.fillStyle="#FBFAF6"; gx.fillRect(0,0,GW,H);
+  var bs=Math.max(7,Math.min(ch-2,15)), bx=(GW-bs)/2;
+  for(var q=0;q<rows.length;q++){
+    var qy=MT+q*ch+(ch-bs)/2, on=done[q], isCur=c<seq.length&&seq[c]===q;
+    if(isCur){gx.fillStyle="rgba(31,95,209,.16)"; gx.fillRect(0,MT+q*ch,GW,ch);}
+    gx.fillStyle=on?"#1F5FD1":"#FFFFFF"; gx.fillRect(bx,qy,bs,bs);
+    gx.strokeStyle=on||isCur?"#1F5FD1":"#7b8794"; gx.lineWidth=isCur?2:1; gx.strokeRect(bx+.5,qy+.5,bs-1,bs-1);
+    if(on){gx.strokeStyle="#FFFFFF"; gx.lineWidth=Math.max(1.5,bs/7); gx.beginPath(); gx.moveTo(bx+bs*.22,qy+bs*.52); gx.lineTo(bx+bs*.43,qy+bs*.74); gx.lineTo(bx+bs*.8,qy+bs*.26); gx.stroke();}
+  }
+  var curIdx=c<seq.length?seq[c]:-1;
+  var fs=Math.max(9,Math.min(12,ch+1));
+  ctx.font="500 "+fs+"px 'IBM Plex Mono',ui-monospace,monospace"; ctx.textBaseline="middle";
+  for(var y=0;y<rows.length;y++){
+    var r=rows[y], py=MT+y*ch, s=r.s;
+    for(var x=0;x<s.length;x++){
+      var k=s[x]; if(k===".") continue;
+      var px=ML+x*cw;
+      ctx.fillStyle=COL[k]||"#F6F5F1"; ctx.fillRect(px,py,cw,ch);
+      if(k==="_"){ctx.strokeStyle="#9aa3ad";ctx.beginPath();ctx.moveTo(px+2,py+2);ctx.lineTo(px+cw-2,py+ch-2);ctx.stroke();}
+      if(k==="O"||k==="H"){ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(px+cw/2,py+ch/2,Math.max(1.5,ch/5),0,6.3);ctx.fill();}
+      ctx.strokeStyle="rgba(120,120,120,.55)"; ctx.lineWidth=1; ctx.strokeRect(px+.5,py+.5,cw,ch);
+    }
+    if(done[y]){ctx.fillStyle="rgba(238,241,244,.72)"; ctx.fillRect(ML,py,meta.cols*cw,ch);}
+    /* 단 번호: 홀수 단(과 소매의 모든 단)은 오른쪽에 ← n, 짝수 단은 왼쪽에 n → */
+    var lab=(r.rib?"고":"")+r.n, right=rtl(r);
+    ctx.fillStyle=y===curIdx?"#1F5FD1":(r.rib?"#96601A":(done[y]?"#9aa3ad":"#2a3440"));
+    if(right){ctx.textAlign="left"; ctx.fillText("←",ML+meta.cols*cw+6,py+ch/2); ctx.textAlign="right"; ctx.fillText(lab,ML+meta.cols*cw+MR-8,py+ch/2);}
+    else{ctx.textAlign="right"; ctx.fillText("→",ML-6,py+ch/2); ctx.fillText(lab,ML-20,py+ch/2);}
+  }
+  /* 지금 뜨는 단 */
+  if(curIdx>=0){
+    var cy=MT+curIdx*ch;
+    ctx.fillStyle="rgba(31,95,209,.16)"; ctx.fillRect(ML,cy,meta.cols*cw,ch);
+    ctx.strokeStyle="#1F5FD1"; ctx.lineWidth=2.5; ctx.strokeRect(ML-1,cy-1,meta.cols*cw+2,ch+2);
+  }
+  /* 코 번호: 오른쪽 끝이 1. 1 · 5의 배수 · 마지막 코 */
+  var by=MT+rows.length*ch; ctx.textAlign="center"; ctx.fillStyle="#2a3440";
+  for(var n=1;n<=meta.st;n++){
+    if(!(n===1||n===meta.st||(n%5===0&&meta.st-n!==1))) continue;
+    if(cw<11&&n%10!==0&&n!==1&&n!==meta.st) continue;
+    var cx=ML+(meta.pad+meta.st-n)*cw+cw/2;
+    ctx.fillStyle=(n%10===0||n===1||n===meta.st)?"#2a3440":"#8a97a5";
+    ctx.fillText(String(n),cx,by+12);
+  }
+  /* 옆선 · 가운데 표시 */
+  ctx.lineWidth=2; ctx.strokeStyle="#1F5FD1";
+  if(meta.part==="body"){
+    var sg=meta.body.segments, a=meta.pad+sg.left_band+sg.left_front, b2=a+sg.back;
+    [a,b2].forEach(function(cx2){var X=ML+cx2*cw; ctx.beginPath(); ctx.moveTo(X,MT-6); ctx.lineTo(X,by+4); ctx.stroke();});
+  }
+}
+
+/* ---------- 지금 뜨는 단 카드 ---------- */
+function runsOf(r){
+  var s=r.s, out=[], i, order=[];
+  if(rtl(r)){for(i=s.length-1;i>=0;i--) order.push(s[i]);} else {for(i=0;i<s.length;i++) order.push(s[i]);}
+  order.forEach(function(k){ if(k==="."||k==="_") return; var L=out[out.length-1]; if(L&&L.k===k) L.c++; else out.push({k:k,c:1}); });
+  return out;
+}
+function panel(){
+  var c=cur(), tot=seq.length;
+  var dn=count();
+  $("progTxt").textContent=dn+" / "+tot+"단 완료";
+  $("progBar").style.width=(tot?dn/tot*100:0)+"%";
+  $("prev").disabled=dn===0;
+  var runs=$("runs"); runs.textContent="";
+  var note=$("rowNote"); note.hidden=true;
+  if(c>=tot){
+    $("rowName").textContent=(meta.part==="body"?"몸판":"소매")+" 차트를 모두 떴습니다";
+    $("rowDir").textContent="완료"; $("rowYarn").textContent=""; $("rowYarn").hidden=true; $("next").disabled=true; return;
+  }
+  $("next").disabled=false; $("rowYarn").hidden=false;
+  var r=rows[seq[c]], part=meta.part==="body"?"몸판":"소매";
+  $("rowName").textContent=(r.rib?(meta.part==="body"?"고무단 ":"소맷단 고무단 "):part+" ")+r.n+"단";
+  var right=rtl(r);
+  $("rowDir").textContent=meta.part==="sleeve"?"원형뜨기 · 오른쪽 → 왼쪽":(r.n%2?"겉면 · 오른쪽 → 왼쪽":"안면 · 왼쪽 → 오른쪽");
+  var hasW=/W/.test(r.s), hasK=/K/.test(r.s);
+  $("rowYarn").textContent=r.rib?"검정 · 2코 고무뜨기":(hasW&&hasK?"두 색":(hasK?"검정만":"흰색만"));
+  var notes=[];
+  if(/O/.test(r.s)) notes.push("단춧구멍 단");
+  if(/H/.test(r.s)) notes.push("진동: 옆선 양쪽 4코씩 쉼코");
+  if(meta.part==="body"&&!r.rib&&meta.body.collar_increase_rows.indexOf(r.n)>=0) notes.push("깃 늘림 단");
+  if(meta.part==="sleeve"&&!r.rib&&meta.sleeve.decrease_rows.indexOf(r.n)>=0) notes.push("양끝 1코씩 줄임");
+  if(notes.length){note.hidden=false; note.textContent=notes.join(" · ");}
+  var lead=document.createElement("span"); lead.className="lead";
+  if(r.rib){
+    lead.textContent=meta.part==="body"?"양끝 앞단 4코는 가터, 그 사이는 겉 2 · 안 2 고무뜨기":"겉 2 · 안 2 고무뜨기";
+    runs.appendChild(lead); return;
+  }
+  lead.textContent=(right?"오른쪽 끝":"왼쪽 끝")+"부터"; runs.appendChild(lead);
+  runsOf(r).forEach(function(u){
+    var el=document.createElement("span"); el.className="run";
+    var sw=document.createElement("i"); sw.style.background=COL[u.k]||"#fff";
+    var tx=document.createElement("span"); tx.className="num"; tx.textContent=(NAME[u.k]||u.k)+" "+u.c;
+    el.appendChild(sw); el.appendChild(tx); runs.appendChild(el);
+  });
+}
+function reveal(){
+  var c=cur(); if(c>=seq.length||!geo.ch) return;
+  var y=geo.MT+seq[c]*geo.ch, top=wrap.scrollTop, h=wrap.clientHeight;
+  if(y<top+geo.ch*3||y>top+h-geo.ch*4) wrap.scrollTop=Math.max(0,y-h/2);
+}
+function render(scroll){draw(); panel(); if(scroll) reveal();}
+
+/* ---------- 고르기 ---------- */
+function seg(el,items,get,set){
+  el.textContent="";
+  items.forEach(function(it){
+    var v=typeof it==="string"?it:it[0], t=typeof it==="string"?it:it[1], b=document.createElement("button");
+    b.type="button"; b.textContent=t; b.setAttribute("aria-pressed",String(get()===v));
+    b.addEventListener("click",function(){set(v); saveLocal(); seg(el,items,get,set); build(); render(true);});
+    el.appendChild(b);
+  });
+}
+function legend(){
+  var L=$("legend"); L.textContent="";
+  [["W","바탕색 흰색"],["K","무늬색 검정"],["B","앞단 · 깃 가터"],["H","겨드랑이 쉼코"],["O","단춧구멍"]].forEach(function(p){
+    var s=document.createElement("span"); s.className="k"; var i=document.createElement("i"); i.style.background=COL[p[0]];
+    s.appendChild(i); s.appendChild(document.createTextNode(p[1])); L.appendChild(s);
+  });
+  var s2=document.createElement("span"); s2.className="k"; s2.textContent="체크한 줄(흐리게 덮임) = 이미 뜬 단 · 파란 띠 = 지금 뜨는 단 · 파란 세로선 = 옆선"; L.appendChild(s2);
+}
+
+/* ---------- 진행 저장 ---------- */
+var remote=null, ready=false, timer=0;
+function setMarks(v,scroll){state.p[key()]=v; state.t=Date.now(); saveLocal(); push(); render(scroll);}
+function toggle(i){if(i<0||i>=seq.length) return; var m=marks(); setMarks(m.slice(0,i)+(m[i]==="1"?"0":"1")+m.slice(i+1),false);}
+function checkNext(){var c=cur(); if(c>=seq.length) return; var m=marks(); setMarks(m.slice(0,c)+"1"+m.slice(c+1),true);}
+function undoLast(){var m=marks(), i=m.lastIndexOf("1"); if(i<0) return; setMarks(m.slice(0,i)+"0"+m.slice(i+1),true);}
+function push(){
+  if(!remote||!ready) return;
+  clearTimeout(timer);
+  timer=setTimeout(function(){ remote.set({p:state.p,t:state.t}).then(function(){saved(true)},function(){saved(false)}); },1200);
+}
+function saved(ok){$("saveTxt").textContent=remote&&ready?(ok?"진행 상황이 계정에 저장됨":"저장하지 못함. 이 브라우저에는 남아 있음"):"진행 상황은 이 브라우저에만 저장됨";}
+(async function(){
+  try{
+    if(!window.claude||!window.claude.use) return;
+    var got=await Promise.all([window.claude.use("db"),window.claude.use("user")]);
+    if(!got[0]||!got[1]) return;
+    var id=await got[1].id(); if(!id) return;
+    var ref=got[0].doc("data/users/"+id+"/progress");
+    var snap=await ref.get();
+    if(snap.exists){
+      var d=snap.data();
+      if(d&&d.p&&(d.t||0)>(state.t||0)){state={p:JSON.parse(JSON.stringify(d.p)),t:d.t}; saveLocal(); if(data) render(true);}
+    }else if(snap.metadata&&snap.metadata.fromCache){return;}   /* 아직 서버 답을 못 받았으면 덮어쓰지 않는다 */
+    remote=ref; ready=true; saved(true);
+    if((state.t||0)>0&&(!snap.exists||(snap.data().t||0)<state.t)) push();
+  }catch(e){}
+})();
+
+/* ---------- 시작 ---------- */
+$("prev").addEventListener("click",undoLast);
+$("next").addEventListener("click",checkNext);
+$("zoom").value=sel.zoom;
+$("zoom").addEventListener("input",function(e){sel.zoom=+e.target.value; saveLocal(); if(data) render(true);});
+cv.addEventListener("click",function(e){
+  if(!data) return;
+  var rect=cv.getBoundingClientRect(), y=Math.floor((e.clientY-rect.top-geo.MT)/geo.ch);
+  if(y<0||y>=rows.length) return;
+  toggle(seq.indexOf(y));
+});
+gut.addEventListener("click",function(e){
+  if(!data) return;
+  var rect=gut.getBoundingClientRect(), y=Math.floor((e.clientY-rect.top-geo.MT)/geo.ch);
+  if(y<0||y>=rows.length) return;
+  toggle(seq.indexOf(y));
+});
+gut.addEventListener("keydown",function(e){
+  if(e.key===" "||e.key==="Enter"){e.preventDefault(); checkNext();}
+});
+cv.addEventListener("keydown",function(e){
+  if(e.key==="ArrowUp"||e.key===" "||e.key==="Enter"){e.preventDefault(); checkNext();} else if(e.key==="ArrowDown"||e.key==="Backspace"){e.preventDefault(); undoLast();}
+});
+saved(true); legend();
+fetch("chart.json").then(function(r){if(!r.ok) throw new Error(r.status); return r.json()}).then(function(j){
+  data=j;
+  seg($("segSize"),SIZES,function(){return sel.size},function(v){sel.size=v});
+  seg($("segPart"),PARTS,function(){return sel.part},function(v){sel.part=v});
+  build(); render(true);
+  if(document.fonts&&document.fonts.ready) document.fonts.ready.then(function(){draw()});
+}).catch(function(){ $("rowName").textContent="차트 자료를 불러오지 못했습니다. 페이지를 새로 고쳐 주세요."; });
+})();
+</script>
+</body>
+</html>
